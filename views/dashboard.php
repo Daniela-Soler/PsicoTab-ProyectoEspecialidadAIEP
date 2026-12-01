@@ -98,11 +98,13 @@ $rol_evaluador    = $_SESSION['evaluador']['rol'] ?? 'Evaluador Clínico';
                     <h6 class="fw-bold text-dark mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Registros Recientes</h6>
                     <span class="text-muted small">Filtra por RUT o nombre del evaluado</span>
                 </div>
+            
                 
             <!-- Buscador por RUT o Nombre -->
-            <div class="input-group search-box-dashboard">
-                <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted" aria-hidden="true"></i></span>
-                <input type="text" id="filtro-registros" name="buscar" class="form-control border-start-0" placeholder="Buscar RUT o nombre..." aria-label="Buscar registros por RUT o nombre">
+                <div class="input-group search-box-dashboard">
+                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted" aria-hidden="true"></i></span>
+                    <input type="text" id="filtro-registros" name="buscar" class="form-control border-start-0" placeholder="Buscar RUT o nombre..." aria-label="Buscar registros por RUT o nombre">
+                </div>
             </div>
 
             <div class="table-responsive">
@@ -127,7 +129,7 @@ $rol_evaluador    = $_SESSION['evaluador']['rol'] ?? 'Evaluador Clínico';
                 </table>
             </div>
         </div>
-
+    </div>
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="../assets/js/dashboard.js"></script>
