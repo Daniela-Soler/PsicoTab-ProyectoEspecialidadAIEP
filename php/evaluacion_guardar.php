@@ -38,7 +38,46 @@ if (empty($tests['phq9']) && empty($tests['gad7']) && empty($tests['asrs']) && e
     exit();
 }
 
+// --- Validar clave de idempotencia antes de tocar datos ---
+$idEvaluador    = (int)$_SESSION['id_evaluador'];
+$idempotencyKey = isset($_SERVER['HTTP_IDEMPOTENCY_KEY']) ? trim($_SERVER['HTTP_IDEMPOTENCY_KEY']) : '';
+
+if ($idempotencyKey === '' || strlen($idempotencyKey) > 100) {
+    header('HTTP/1.1 400 Bad Request');
+    echo json_encode(["error" => "Falta una clave de idempotencia válida."]);
+    exit();
+}
+
+$idRegistroIdem = null;
+
 try {
+    // Consultar si ya existe esta clave para el evaluador actual
+    $stmtIdem = $conn->prepare("CALL sp_reservar_idempotencia(:id_evaluador, :idem_key)");
+    $stmtIdem->bindParam(':id_evaluador', $idEvaluador, PDO::PARAM_INT);
+    $stmtIdem->bindParam(':idem_key',     $idempotencyKey, PDO::PARAM_STR);
+    $stmtIdem->execute();
+    $resIdem = $stmtIdem->fetch(PDO::FETCH_ASSOC);
+    $stmtIdem->closeCursor();
+
+    $estadoIdem = $resIdem['estado_resultado'] ?? null;
+
+    if ($estadoIdem === 'completado' && !empty($resIdem['id_evaluacion'])) {
+        echo json_encode([
+            "success"       => true,
+            "mensaje"       => "Evaluación guardada previamente (sin duplicados)",
+            "id_evaluacion" => (int)$resIdem['id_evaluacion'],
+            "idempotente"   => true
+        ]);
+        exit();
+    }
+
+    if ($estadoIdem === 'procesando') {
+        header('HTTP/1.1 409 Conflict');
+        echo json_encode(["error" => "Esta evaluación ya se encuentra en proceso de guardado."]);
+        exit();
+    }
+    $idRegistroIdem = (int)$conn->lastInsertId();    
+
     // INICIO DE LA TRANSACCIÓN 
     $conn->beginTransaction();
 
@@ -169,16 +208,41 @@ try {
     // CONFIRMACIÓN DE LA TRANSACCIÓN
     $conn->commit();
 
+    // --- PUNTO 2: Marcar como completado vía SP ---
+    $stmtComp = $conn->prepare("CALL sp_completar_idempotencia(:id_evaluador, :idem_key, :id_evaluacion)");
+    $stmtComp->bindParam(':id_evaluador',  $idEvaluador,    PDO::PARAM_INT);
+    $stmtComp->bindParam(':idem_key',      $idempotencyKey, PDO::PARAM_STR);
+    $stmtComp->bindParam(':id_evaluacion', $id_evaluacion,  PDO::PARAM_INT);
+    $stmtComp->execute();
+    $stmtComp->closeCursor();
+
     echo json_encode([
         "success"       => true,
         "mensaje"       => "Evaluación guardada correctamente",
-        "id_evaluacion" => $id_evaluacion
+        "id_evaluacion" => $id_evaluacion,
+        "idempotente"   => false
     ]);
 
 } catch (PDOException $e) {
     // Si cualquier SP falla (ej. un CHECK fuera de rango), deshacemos todo
     if ($conn->inTransaction()) {
         $conn->rollBack();
+    }
+
+    if ($e->getCode() === '23000') {
+        header('HTTP/1.1 409 Conflict');
+        echo json_encode(["error" => "Solicitud duplicada detectada en curso."]);
+        exit();
+    }
+
+    try {
+        $stmtLib = $conn->prepare("CALL sp_liberar_idempotencia(:id_evaluador, :idem_key)");
+        $stmtLib->bindParam(':id_evaluador', $idEvaluador, PDO::PARAM_INT);
+        $stmtLib->bindParam(':idem_key',     $idempotencyKey, PDO::PARAM_STR);
+        $stmtLib->execute();
+        $stmtLib->closeCursor();
+    } catch (PDOException $ignored) {
+        // Evita ocultar el error original si falla la limpieza
     }
     header('HTTP/1.1 500 Internal Server Error');
     echo json_encode(["error" => "Error al guardar la evaluación: " . $e->getMessage()]);

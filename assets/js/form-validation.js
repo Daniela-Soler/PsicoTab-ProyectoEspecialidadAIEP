@@ -13,6 +13,18 @@ function generarIdempotencyKey() {
     return 'idem_' + Date.now() + '_' + Math.random().toString(36).substring(2, 12);
 }
 
+function normalizarRutConPuntos(rut) {
+    if (!rut) return '';
+    const limpio = String(rut).replace(/[^0-9kK]/g, '').toUpperCase();
+    if (limpio.length < 2) return String(rut).trim();
+
+    const cuerpo = limpio.slice(0, -1);
+    const dv = limpio.slice(-1);
+    const cuerpoConPuntos = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+    return `${cuerpoConPuntos}-${dv}`;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('form-evaluacion');
     if (!form) return;
@@ -68,7 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const payload = {
             paciente: {
                 id_paciente: idPacienteInput && idPacienteInput.value ? parseInt(idPacienteInput.value, 10) : null,
-                rut: document.getElementById('paciente_rut').value.trim(),
+                rut: normalizarRutConPuntos(document.getElementById('paciente_rut').value),
                 nombre: document.getElementById('paciente_nombre').value.trim(),
                 fecha_nacimiento: document.getElementById('paciente_nacimiento').value,
                 sexo: document.getElementById('paciente_sexo').value
@@ -165,6 +177,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!rutInput.value || !nombreInput.value || !nacInput.value || !sexoInput.value) {
             alert('Por favor complete la ficha de identificación del paciente antes de procesar.');
             window.irATab('paciente-tab');
+            return false;
+        }
+
+        if (typeof window.validarRut === 'function' && !window.validarRut(rutInput.value.trim())) {
+            alert('Por favor ingrese un RUT chileno válido antes de continuar.');
+            window.irATab('paciente-tab');
+            rutInput.focus();
             return false;
         }
 

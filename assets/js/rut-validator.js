@@ -89,6 +89,8 @@ function validarRut(rutCompleto) {
     return dvIngresado === dvEsperado;
 }
 
+window.validarRut = validarRut;
+
 function marcarValido(input, feedback) {
     input.classList.remove('is-invalid');
     input.classList.add('is-valid');
