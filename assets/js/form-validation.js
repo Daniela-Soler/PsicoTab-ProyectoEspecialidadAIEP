@@ -3,13 +3,47 @@
  * - Control de completitud estricto según pruebas activas.
  * - Resaltado visual (.question-incomplete) de ítems omitidos.
  * - Contadores de progreso en tiempo real por cada instrumento.
+ * - Envío vía fetch + JSON a evaluacion_guardar.php.
  */
+
+function generarIdempotencyKey() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+    }
+    return 'idem_' + Date.now() + '_' + Math.random().toString(36).substring(2, 12);
+}
+
+function normalizarRutConPuntos(rut) {
+    if (!rut) return '';
+    const limpio = String(rut).replace(/[^0-9kK]/g, '').toUpperCase();
+    if (limpio.length < 2) return String(rut).trim();
+
+    const cuerpo = limpio.slice(0, -1);
+    const dv = limpio.slice(-1);
+    const cuerpoConPuntos = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+    return `${cuerpoConPuntos}-${dv}`;
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('form-evaluacion');
     if (!form) return;
 
-    // Configuración de cantidades de ítems por instrumento
+    let enviandoEvaluacion = false;
+    let idempotencyKey = generarIdempotencyKey();
+
+    // Si el usuario cambia entre Paciente Nuevo / Antiguo, se inicia un ciclo distinto
+    document.querySelectorAll('input[name="tipo_paciente"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            idempotencyKey = generarIdempotencyKey();
+        });
+    });
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        window.enviarFormulario();
+    });
+
     const totalItems = {
         phq9: 9,
         gad7: 7,
@@ -17,7 +51,6 @@ document.addEventListener('DOMContentLoaded', () => {
         whodas: 12
     };
 
-    // Inicializar listeners en los inputs de radio para actualizar progreso y limpiar alertas
     document.querySelectorAll('.tab-pane input[type="radio"]').forEach(radio => {
         radio.addEventListener('change', (e) => {
             const card = e.target.closest('.question-card');
@@ -28,21 +61,85 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Actualizar contadores iniciales
     ['phq9', 'gad7', 'asrs', 'whodas'].forEach(actualizarProgresoInstrumento);
 
-    // Sobrescribir la función de envío global
-    window.enviarFormulario = function() {
+    window.enviarFormulario = async function() {
         if (!validarFormularioCompleto()) {
             return;
         }
+
+        enviandoEvaluacion = true;
 
         const btns = document.querySelectorAll('.btn-finalizar');
         btns.forEach(b => {
             b.disabled = true;
             b.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Procesando...`;
         });
-        form.submit();
+
+        const idPacienteInput = document.getElementById('paciente_id');
+        const payload = {
+            paciente: {
+                id_paciente: idPacienteInput && idPacienteInput.value ? parseInt(idPacienteInput.value, 10) : null,
+                rut: normalizarRutConPuntos(document.getElementById('paciente_rut').value),
+                nombre: document.getElementById('paciente_nombre').value.trim(),
+                fecha_nacimiento: document.getElementById('paciente_nacimiento').value,
+                sexo: document.getElementById('paciente_sexo').value
+            },
+            evaluacion: {
+                contexto: document.getElementById('paciente_motivo').value,
+                observaciones: document.getElementById('observaciones').value.trim()
+            },
+            tests: {}
+        };
+
+        const pruebasActivas = window.getPruebasSeleccionadas ? window.getPruebasSeleccionadas() : [];
+        for (const prueba of pruebasActivas) {
+            const max = totalItems[prueba];
+            const respuestas = [];
+            for (let i = 1; i <= max; i++) {
+                const checked = form.querySelector(`input[name="${prueba}_${i}"]:checked`);
+                respuestas.push(parseInt(checked.value, 10));
+            }
+            payload.tests[prueba] = respuestas;
+        }
+
+        try {
+            const response = await fetch('../php/evaluacion_guardar.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Idempotency-Key': idempotencyKey
+                 },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.status === 401) {
+                window.location.href = 'login.php';
+                return;
+            }
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'No se pudo guardar la evaluación.');
+            }
+
+            // Evaluación confirmada: preparamos una nueva clave para futuras evaluaciones
+            idempotencyKey = generarIdempotencyKey();
+            window.location.href = `resultados.php?id_evaluacion=${encodeURIComponent(data.id_evaluacion)}`;
+
+        } catch (error) {
+            enviandoEvaluacion = false;
+            alert('Error: ' + error.message);
+            btns.forEach(b => {
+                b.disabled = false;
+                if (b.dataset.textoOriginal) {
+                    b.innerHTML = b.dataset.textoOriginal;
+                } else {
+                    b.innerHTML = `<i class="bi bi-cpu-fill me-2"></i> Procesar Baremación y Reporte`;
+                }
+            });
+        }
     };
 
     function obtenerPrefijo(inputName) {
@@ -72,7 +169,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function validarFormularioCompleto() {
-        // 1. Validar datos del paciente
         const rutInput = document.getElementById('paciente_rut');
         const nombreInput = document.getElementById('paciente_nombre');
         const nacInput = document.getElementById('paciente_nacimiento');
@@ -80,19 +176,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!rutInput.value || !nombreInput.value || !nacInput.value || !sexoInput.value) {
             alert('Por favor complete la ficha de identificación del paciente antes de procesar.');
-            irATab('paciente-tab');
+            window.irATab('paciente-tab');
             return false;
         }
 
-        // 2. Validar instrumentos seleccionados
+        if (typeof window.validarRut === 'function' && !window.validarRut(rutInput.value.trim())) {
+            alert('Por favor ingrese un RUT chileno válido antes de continuar.');
+            window.irATab('paciente-tab');
+            rutInput.focus();
+            return false;
+        }
+
         const pruebasActivas = window.getPruebasSeleccionadas ? window.getPruebasSeleccionadas() : [];
         if (pruebasActivas.length === 0) {
             alert('Debe seleccionar al menos un instrumento para evaluar.');
-            irATab('paciente-tab');
+            window.irATab('paciente-tab');
             return false;
         }
 
-        // 3. Validar que cada pregunta activa esté contestada
         for (const prueba of pruebasActivas) {
             const max = totalItems[prueba];
             let primerFaltante = null;
@@ -111,7 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (primerFaltante) {
-                irATab(`${prueba}-tab`);
+                window.irATab(`${prueba}-tab`);
                 primerFaltante.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 alert(`Faltan reactivos por responder en la prueba seleccionada. Se han resaltado en rojo.`);
                 return false;

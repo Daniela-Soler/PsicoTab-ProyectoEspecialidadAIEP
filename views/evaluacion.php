@@ -1,3 +1,10 @@
+<?php
+session_start();
+if (!isset($_SESSION['id_evaluador'])) {
+    header('Location: login.php');
+    exit();
+}
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -47,7 +54,7 @@
         </ul>
 
         <!-- Formulario General hacia el Backend -->
-        <form id="form-evaluacion" method="POST" action="../controllers/EvaluacionController.php" novalidate>
+        <form id="form-evaluacion" method="POST" action="../php/evaluacion_guardar.php" novalidate>
             <div class="tab-content" id="evaluacionTabContent">
                 
                 <!-- PESTAÑA 1: DATOS PACIENTE Y SELECCIÓN DE INSTRUMENTOS -->
@@ -76,6 +83,8 @@
                                 <button class="btn btn-primary" type="button" id="btn-cargar-paciente">Cargar Datos</button>
                             </div>
                             <div class="form-text small">Al cargar un paciente antiguo, sus datos demográficos se completan automáticamente para evitar duplicados en la BD.</div>
+                            <input type="hidden" id="paciente_id" name="paciente_id" value="">
+                            <div id="resultados-busqueda-paciente" class="list-group mt-2 d-none"></div>
                         </div>
 
                         <div class="row g-3">
@@ -98,15 +107,15 @@
                                     <option value="" disabled selected>Seleccione opción...</option>
                                     <option value="F">Femenino</option>
                                     <option value="M">Masculino</option>
-                                    <option value="O">Otro / No declara</option>
+                                    <option value="Otro">Otro / No declara</option>
                                 </select>
                             </div>
                             <div class="col-md-4">
                                 <label for="paciente_motivo" class="form-label fw-bold">Contexto Institucional</label>
                                 <select class="form-select" id="paciente_motivo" name="paciente_motivo">
-                                    <option value="atencion_primaria">Atención Primaria (CESFAM / COSAM)</option>
-                                    <option value="educacional">Programa Integración / Educacional</option>
-                                    <option value="consulta_privada">Consulta Particular</option>
+                                    <option value="CESFAM">Atención Primaria (CESFAM / COSAM)</option>
+                                    <option value="Educacional">Programa Integración / Educacional</option>
+                                    <option value="Particular">Consulta Particular</option>
                                 </select>
                             </div>
 
@@ -402,7 +411,7 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="../assets/js/rut-validator.js"></script>
-    <script src="../assets/js/form-validation.js"></script>
     <script src="../assets/js/evaluacion.js"></script>
+    <script src="../assets/js/form-validation.js"></script>
 </body>
 </html>
