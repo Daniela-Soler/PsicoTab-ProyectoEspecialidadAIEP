@@ -200,9 +200,9 @@ if (!isset($_SESSION['id_evaluador'])) {
                 <!-- PESTAÑA 2: PHQ-9 (9 ÍTEMS COMPLETOS) -->
                 <div class="tab-pane fade" id="tab-phq9" role="tabpanel">
                     <div class="alert alert-info border-0 shadow-sm d-flex justify-content-between align-items-center mb-3">
-                    <div><i class="bi bi-info-circle-fill me-2"></i><strong>PHQ-9:</strong> Durante las últimas 2 semanas, ¿con qué frecuencia le han molestado los siguientes problemas?</div>
-                    <span id="progreso-phq9" class="badge bg-secondary-subtle text-dark">0/9 respondidas</span>
-        </div>
+                        <div><i class="bi bi-info-circle-fill me-2"></i><strong>PHQ-9:</strong> Durante las últimas 2 semanas, ¿con qué frecuencia le han molestado los siguientes problemas?</div>
+                        <span id="progreso-phq9" class="badge bg-secondary-subtle text-dark">0/9 respondidas</span>
+                    </div>
 
                     <?php
                     $items_phq9 = [
@@ -258,9 +258,9 @@ if (!isset($_SESSION['id_evaluador'])) {
                 <!-- PESTAÑA 3: GAD-7 (7 ÍTEMS COMPLETOS) -->
                 <div class="tab-pane fade" id="tab-gad7" role="tabpanel">
                     <div class="alert alert-info border-0 shadow-sm d-flex justify-content-between align-items-center mb-3">
-                    <div><i class="bi bi-info-circle-fill me-2"></i><strong>GAD-7:</strong> Durante las últimas 2 semanas, ¿con qué frecuencia le han molestado los siguientes problemas?</div>
-                    <span id="progreso-gad7" class="badge bg-secondary-subtle text-dark">0/7 respondidas</span>
-                </div>
+                        <div><i class="bi bi-info-circle-fill me-2"></i><strong>GAD-7:</strong> Durante las últimas 2 semanas, ¿con qué frecuencia le han molestado los siguientes problemas?</div>
+                        <span id="progreso-gad7" class="badge bg-secondary-subtle text-dark">0/7 respondidas</span>
+                    </div>
 
                     <?php
                     $items_gad7 = [
@@ -297,8 +297,8 @@ if (!isset($_SESSION['id_evaluador'])) {
                 <!-- PESTAÑA 4: ASRS v1.1 (6 ÍTEMS PARTE A OMS) -->
                 <div class="tab-pane fade" id="tab-asrs" role="tabpanel">
                     <div class="alert alert-info border-0 shadow-sm d-flex justify-content-between align-items-center mb-3">
-                    <div><i class="bi bi-info-circle-fill me-2"></i><strong>ASRS v1.1 (Cribado en Adultos):</strong> Responda pensando en los últimos 6 meses.</div>
-                    <span id="progreso-asrs" class="badge bg-secondary-subtle text-dark">0/6 respondidas</span>
+                        <div><i class="bi bi-info-circle-fill me-2"></i><strong>ASRS v1.1 (Cribado en Adultos):</strong> Responda pensando en los últimos 6 meses.</div>
+                        <span id="progreso-asrs" class="badge bg-secondary-subtle text-dark">0/6 respondidas</span>
                     </div>
 
                     <?php
@@ -337,9 +337,9 @@ if (!isset($_SESSION['id_evaluador'])) {
                 <!-- PESTAÑA 5: WHODAS 2.0 (12 ÍTEMS COMPLETOS) -->
                 <div class="tab-pane fade" id="tab-whodas" role="tabpanel">
                     <div class="alert alert-info border-0 shadow-sm d-flex justify-content-between align-items-center mb-3">
-                    <div><i class="bi bi-info-circle-fill me-2"></i><strong>WHODAS 2.0 (12 ítems):</strong> En los últimos 30 días, ¿cuánta dificultad ha tenido debido a su estado de salud para realizar las siguientes actividades?</div>
-                    <span id="progreso-whodas" class="badge bg-secondary-subtle text-dark">0/12 respondidas</span>
-                </div>
+                        <div><i class="bi bi-info-circle-fill me-2"></i><strong>WHODAS 2.0 (12 ítems):</strong> En los últimos 30 días, ¿cuánta dificultad ha tenido debido a su estado de salud para realizar las siguientes actividades?</div>
+                        <span id="progreso-whodas" class="badge bg-secondary-subtle text-dark">0/12 respondidas</span>
+                    </div>
 
                     <?php
                     $items_whodas = [
@@ -376,10 +376,7 @@ if (!isset($_SESSION['id_evaluador'])) {
 
                     <div class="d-flex justify-content-between mt-4">
                         <button type="button" class="btn btn-outline-secondary btn-anterior" data-current="whodas"><i class="bi bi-arrow-left"></i> Anterior</button>
-                        <button type="button" class="btn btn-success btn-lg px-4 shadow btn-finalizar">
-                        <i class="bi bi-cpu-fill me-2"></i> Procesar Baremación y Reporte
-                        </button>
-                        </button>
+                        <button type="button" class="btn btn-success btn-lg px-4 shadow btn-finalizar" data-current="whodas"><i class="bi bi-cpu-fill me-2"></i>Procesar Baremación y Reporte</button>
                     </div>
                 </div>
 

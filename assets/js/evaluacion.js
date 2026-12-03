@@ -47,6 +47,10 @@ document.addEventListener('DOMContentLoaded', () => {
         check.addEventListener('change', actualizarTabsVisibles);
     });
 
+    document.querySelectorAll('.btn-volver-datos').forEach(btn => {
+        btn.addEventListener('click', () => window.irATab('paciente-tab'));
+    });
+
     document.getElementById('btn-iniciar-pruebas').addEventListener('click', () => {
         const seleccionadas = window.getPruebasSeleccionadas();
         if (seleccionadas.length > 0) {

@@ -118,10 +118,11 @@ async function cargarInforme(idEvaluacion) {
 
         // 6. Tarjeta WHODAS 2.0
         if (d.Porcentaje_WHODAS !== null && d.Porcentaje_WHODAS !== undefined) {
-            const pct = Math.min(100, Math.round(Number(d.Porcentaje_WHODAS)));
+            const pct = Math.min(100, Number(d.Porcentaje_WHODAS));
+            const pctTexto = pct.toFixed(2);
             const estilos = obtenerEstilosSemaforo(d.Nivel_WHODAS);
 
-            document.getElementById('whodas-puntaje').textContent = `${pct}%`;
+            document.getElementById('whodas-puntaje').textContent = `${pctTexto}%`;
             const badge = document.getElementById('whodas-nivel');
             badge.textContent = d.Nivel_WHODAS ?? '-';
             badge.className = `badge-severidad ${estilos.badge} d-inline-block`;

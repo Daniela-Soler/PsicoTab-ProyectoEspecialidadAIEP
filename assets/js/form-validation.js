@@ -29,6 +29,66 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('form-evaluacion');
     if (!form) return;
 
+    // ===== Freno: ficha del paciente obligatoria =====
+    const camposFicha = ['paciente_rut', 'paciente_nombre', 'paciente_nacimiento', 'paciente_sexo']
+        .map(id => document.getElementById(id));
+
+    // Quita el rojo apenas el usuario corrige el campo
+    camposFicha.forEach(el => {
+        ['input', 'change'].forEach(ev =>
+            el.addEventListener(ev, () => el.classList.remove('is-invalid'))
+        );
+    });
+
+    window.validarFichaPaciente = function () {
+        const esAntiguo = document.getElementById('tipo_antiguo').checked;
+        const idPaciente = document.getElementById('paciente_id').value;
+
+        // Paciente antiguo: debe haber cargado uno desde la BD
+        if (esAntiguo && !idPaciente) {
+            alert('Busque y cargue un paciente antiguo antes de continuar.');
+            document.getElementById('buscar_paciente_bd').focus();
+            return false;
+        }
+
+        // Campos vacíos
+        let hayVacios = false;
+        camposFicha.forEach(el => {
+            const vacio = !el.value || !el.value.trim();
+            el.classList.toggle('is-invalid', vacio);
+            if (vacio) hayVacios = true;
+        });
+
+        if (hayVacios) {
+            document.getElementById('rut-feedback').textContent = 'Este campo es obligatorio.';
+            alert('Complete todos los campos de la ficha del paciente antes de continuar.');
+            camposFicha.find(el => el.classList.contains('is-invalid')).focus();
+            return false;
+        }
+
+        // RUT válido
+        const rutInput = document.getElementById('paciente_rut');
+        if (typeof window.validarRut === 'function' && !window.validarRut(rutInput.value.trim())) {
+            document.getElementById('rut-feedback').textContent = 'RUT inválido.';
+            rutInput.classList.add('is-invalid');
+            alert('Por favor ingrese un RUT chileno válido antes de continuar.');
+            rutInput.focus();
+            return false;
+        }
+
+        return true;
+    };
+
+    // Cancela cualquier cambio hacia una pestaña de test si la ficha no está completa
+    document.querySelectorAll('#evaluacionTab button[data-bs-toggle="pill"]').forEach(btn => {
+        btn.addEventListener('show.bs.tab', (e) => {
+            if (btn.id === 'paciente-tab') return;      // volver a la ficha siempre se permite
+            if (!window.validarFichaPaciente()) {
+                e.preventDefault();
+            }
+        });
+    });
+
     let enviandoEvaluacion = false;
     let idempotencyKey = generarIdempotencyKey();
 
@@ -64,6 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ['phq9', 'gad7', 'asrs', 'whodas'].forEach(actualizarProgresoInstrumento);
 
     window.enviarFormulario = async function() {
+        if (enviandoEvaluacion) return;
         if (!validarFormularioCompleto()) {
             return;
         }
@@ -141,6 +202,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
     };
+
+    document.querySelectorAll('.btn-finalizar').forEach(btn => {
+        btn.addEventListener('click', () => window.enviarFormulario());
+    });
 
     function obtenerPrefijo(inputName) {
         return inputName.split('_')[0];

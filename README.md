@@ -39,8 +39,8 @@ El desarrollo se ejecuta bajo la metodología ágil eXtreme Programming (XP), pr
 - [x] Programación del Motor de Baremación algorítmica en PHP puro (PHQ-9, GAD-7, ASRS v1.1 y WHODAS 2.0).
 
 **Fase 3: Pruebas y Despliegue**
-- [ ] Ejecución de pruebas unitarias y validación bidireccional de datos (Prevención de inyección SQL mediante sentencias preparadas).
+- [x] Ejecución de casos de prueba y validación bidireccional de datos (Prevención de inyección SQL mediante sentencias preparadas).
 - [x] Generación automatizada de Fichas Resumen con semaforización de riesgo y alertas tempranas.
-- [ ] Despliegue funcional en entorno de servidor local (XAMPP).
+- [x] Despliegue funcional en entorno de servidor local (XAMPP).
 
 Desarrollado como proyecto de especialidad - Técnico en Programación y Análisis de Sistemas.
